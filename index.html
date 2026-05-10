@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>QUEEN R</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,700;1,300&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root { --black: #000000; --white: #f0f0f0; --pink: #ff6eb4; --pink-glow: rgba(255,110,180,0.2); --pink-dim: rgba(255,110,180,0.4); }
+  html { scroll-behavior: smooth; }
+  body { background: var(--black); color: var(--white); font-family: 'DM Mono', monospace; overflow-x: hidden; cursor: auto; -webkit-font-smoothing: antialiased; }
+  body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(255,110,180,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,110,180,0.025) 1px, transparent 1px); background-size: 50px 50px; pointer-events: none; z-index: 0; }
+  #passwordPage { position: fixed; inset: 0; z-index: 500; display: flex; align-items: center; justify-content: center; background: var(--black); transition: opacity 0.8s ease, transform 0.8s ease; }
+  #passwordPage.exit { opacity: 0; transform: translateY(-40px); pointer-events: none; }
+  .pw-box { display: flex; flex-direction: column; align-items: center; gap: 36px; width: 100%; max-width: 380px; padding: 40px 20px; position: relative; z-index: 10; }
+  .lock { font-size: 3.5rem; animation: lockPulse 2.5s ease-in-out infinite; }
+  @keyframes lockPulse { 0%,100% { filter: drop-shadow(0 0 12px var(--pink)); } 50% { filter: drop-shadow(0 0 30px var(--pink)); } }
+  .pw-label { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; font-weight: 300; color: rgba(255,255,255,0.4); letter-spacing: 6px; text-transform: uppercase; }
+  .pw-input-wrap { position: relative; width: 100%; }
+  .pw-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--pink-dim); padding: 16px 0; font-family: 'DM Mono', monospace; font-size: 2.5rem; color: var(--white); text-align: center; letter-spacing: 14px; outline: none; caret-color: var(--pink); transition: border-color 0.3s; }
+  .pw-input:focus { border-color: var(--pink); }
+  .pw-line { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 0; height: 1px; background: var(--pink); box-shadow: 0 0 8px var(--pink); transition: width 0.4s ease; }
+  .pw-input:focus ~ .pw-line { width: 100%; }
+  .pw-btn { background: transparent; border: 1px solid var(--pink); color: var(--pink); font-family: 'DM Mono', monospace; font-size: 0.9rem; letter-spacing: 5px; text-transform: uppercase; padding: 18px 50px; position: relative; overflow: hidden; transition: color 0.3s; -webkit-appearance: none; border-radius: 0; }
+  .pw-btn::before { content: ''; position: absolute; inset: 0; background: var(--pink); transform: translateX(-100%); transition: transform 0.3s ease; z-index: -1; }
+  .pw-btn:active { color: var(--black); }
+  .pw-btn:active::before { transform: translateX(0); }
+  .popup-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; padding: 20px; }
+  .popup-overlay.show { opacity: 1; pointer-events: all; }
+  .popup { background: var(--black); border: 1px solid var(--pink); padding: 40px; text-align: center; box-shadow: 0 0 60px var(--pink-glow); transform: scale(0.8); transition: transform 0.35s cubic-bezier(0.34,1.56,0.64,1); width: 100%; max-width: 340px; }
+  .popup-overlay.show .popup { transform: scale(1); }
+  .popup-text { font-family: 'Cormorant Garamond', serif; font-size: clamp(2rem, 9vw, 3.8rem); font-weight: 700; color: var(--pink); text-shadow: 0 0 25px var(--pink); animation: shake 0.5s ease; }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+  .popup-sub { margin-top: 8px; color: rgba(255,255,255,0.25); font-size: 0.8rem; letter-spacing: 3px; }
+  .popup-close { margin-top: 28px; background: transparent; border: 1px solid rgba(255,110,180,0.25); color: rgba(255,255,255,0.35); font-family: 'DM Mono', monospace; font-size: 0.8rem; letter-spacing: 3px; padding: 14px 28px; transition: all 0.3s; -webkit-appearance: none; border-radius: 0; }
+  .popup-close:active { border-color: var(--pink); color: var(--pink); }
+  #mainContent { opacity: 0; pointer-events: none; transition: opacity 0.8s ease 0.4s; }
+  #mainContent.visible { opacity: 1; pointer-events: all; }
+  .section { min-height: 100svh; display: flex; align-items: center; justify-content: center; position: relative; z-index: 10; padding: 80px 24px; }
+  .hb-wrap { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 28px; }
+  .hb-eyebrow { font-size: 0.7rem; letter-spacing: 7px; color: rgba(255,255,255,0.25); text-transform: uppercase; }
+  .hb-main { font-family: 'Cormorant Garamond', serif; font-size: clamp(3rem, 15vw, 7rem); font-weight: 700; line-height: 0.9; color: var(--white); }
+  .hb-name { font-family: 'Cormorant Garamond', serif; font-size: clamp(1.8rem, 8vw, 4rem); font-weight: 300; font-style: italic; color: var(--pink); letter-spacing: 10px; text-shadow: 0 0 40px var(--pink-glow); }
+  .hb-line { width: 60px; height: 1px; background: linear-gradient(90deg, transparent, var(--pink), transparent); box-shadow: 0 0 8px var(--pink); }
+  .hb-date { font-size: 0.8rem; letter-spacing: 5px; color: rgba(255,255,255,0.2); }
+  .scroll-hint { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255,255,255,0.2); font-size: 0.7rem; letter-spacing: 3px; animation: hintBounce 2s ease-in-out infinite; }
+  @keyframes hintBounce { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
+  .photo-section { flex-direction: column; gap: 30px; }
+  .photo-frame { width: min(320px, 88vw); height: min(400px, 65vh); position: relative; overflow: hidden; border: 1px solid rgba(255,110,180,0.15); opacity: 0; transform: translateY(40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-frame::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgba(8,8,8,0.5) 0%, transparent 50%); }
+  .photo-frame.visible { opacity: 1; transform: translateY(0); }
+  .photo-caption { font-family: 'Cormorant Garamond', serif; font-size: clamp(2.2rem, 8vw, 4rem); font-style: italic; font-weight: 300; color: var(--white); text-align: center; opacity: 0; transform: translateY(20px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .photo-caption.visible { opacity: 1; transform: translateY(0); }
+  #heartSection { position: relative; min-height: 100svh; overflow: hidden; }
+  .heart-photos { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+
+/* ✅ FIX: أصغر الصور من 75x95 إلى 55x70 */
+.h-photo { position: absolute; width: 42px; height: 54px; overflow: hidden; border-radius: 8px; border: 1px solid rgba(255,110,180,0.3); transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease, box-shadow 0.3s ease; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(0.3); opacity: 0; pointer-events: all; }
+.h-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.h-photo.spread { opacity: 1; }
+.h-photo.tapped { transform: scale(1.8) !important; z-index: 100; box-shadow: 0 0 20px rgba(255,110,180,0.6); }
+.msg-section { flex-direction: column; gap: 40px; text-align: center; padding: 80px 24px; }
+.msg-text { font-family: ‘Cormorant Garamond’, serif; font-size: clamp(1.2rem, 4.5vw, 2rem); font-weight: 300; line-height: 1.8; color: var(–white); max-width: 500px; opacity: 0; transform: translateY(30px); transition: opacity 1s ease, transform 1s ease; }
+.msg-text.visible { opacity: 1; transform: translateY(0); }
+.msg-text span { color: var(–pink); font-style: italic; }
+.cat-gif { width: 140px; height: 140px; object-fit: contain; opacity: 0; transform: scale(0.5); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.34,1.56,0.64,1); }
+.cat-gif.visible { opacity: 1; transform: scale(1); }
+.msg-from { font-size: 0.7rem; letter-spacing: 5px; color: rgba(255,255,255,0.2); text-transform: uppercase; opacity: 0; transition: opacity 1s ease 0.5s; }
+.msg-from.visible { opacity: 1; }
+.fade-up { opacity: 0; transform: translateY(25px); animation: fadeUpAnim 1s ease forwards; }
+@keyframes fadeUpAnim { to { opacity: 1; transform: translateY(0); } }
+.d1 { animation-delay: 0.1s; } .d2 { animation-delay: 0.4s; } .d3 { animation-delay: 0.7s; } .d4 { animation-delay: 1s; } .d5 { animation-delay: 1.3s; }
+.particle { position: fixed; pointer-events: none; animation: floatUp linear infinite; opacity: 0; z-index: 5; }
+@keyframes floatUp { 0% { transform: translateY(110vh) rotate(0deg); opacity: 0; } 10% { opacity: 0.5; } 90% { opacity: 0.2; } 100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; } }
+</style>
+
+</head>
+<body>
+
+<div id="countdownPage" style="position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;background:var(--black);flex-direction:column;gap:32px;transition:opacity 0.8s ease,transform 0.8s ease;">
+  <p style="font-size:0.7rem;letter-spacing:7px;color:rgba(255,255,255,0.25);text-transform:uppercase;">✦ almost time ✦</p>
+  <div style="font-family:'Cormorant Garamond',serif;font-size:clamp(1rem,4vw,1.4rem);font-weight:300;color:rgba(255,255,255,0.3);letter-spacing:4px;">until her birthday</div>
+  <div id="cdDisplay" style="font-family:'Cormorant Garamond',serif;font-size:clamp(3.5rem,18vw,8rem);font-weight:700;color:var(--pink);text-shadow:0 0 40px var(--pink);letter-spacing:6px;line-height:1;">00:00:00</div>
+  <div style="width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--pink),transparent);box-shadow:0 0 8px var(--pink);"></div>
+  <p style="font-size:0.7rem;letter-spacing:5px;color:rgba(255,255,255,0.15);">11 · 05</p>
+</div>
+
+<div id="passwordPage">
+  <div class="pw-box">
+    <div class="lock">🔒</div>
+    <p class="pw-label">Enter Password</p>
+    <div class="pw-input-wrap">
+      <input type="password" class="pw-input" id="pwInput" maxlength="4" inputmode="numeric" placeholder="····" autocomplete="off"/>
+      <div class="pw-line"></div>
+    </div>
+    <button class="pw-btn" onclick="checkPw()">— enter —</button>
+  </div>
+</div>
+
+<div class="popup-overlay" id="popup">
+  <div class="popup">
+    <div class="popup-text">HEEEEEE!!!!</div>
+    <p class="popup-sub">try again</p>
+    <button class="popup-close" onclick="closePopup()">— ok ok —</button>
+  </div>
+</div>
+
+<div id="mainContent">
+  <section class="section" id="hbSection">
+    <div class="hb-wrap">
+      <p class="hb-eyebrow fade-up d1">✦ it's your day ✦</p>
+      <div class="hb-main fade-up d2">Roro's Birthday🥳</div>
+      <div class="hb-name fade-up d3"></div>
+      <div class="hb-line fade-up d4"></div>
+      <p class="hb-date fade-up d5">11 · 05</p>
+    </div>
+    <div class="scroll-hint"><span>scroll</span><span>↓</span></div>
+  </section>
+
+  <section class="section photo-section">
+    <div class="photo-frame" id="pf1"><img src="https://i.ibb.co/XktJkfSV/IMG-3493.jpg" alt="photo 1"/></div>
+    <p class="photo-caption" id="pc1">Aasal</p>
+  </section>
+
+  <section class="section photo-section">
+    <div class="photo-frame" id="pf2"><img src="https://i.ibb.co/rf0xygqN/IMG-4218.jpg" alt="photo 2"/></div>
+    <p class="photo-caption" id="pc2">Tohfa</p>
+  </section>
+
+  <section class="section photo-section">
+    <div class="photo-frame" id="pf3"><img src="https://i.ibb.co/RTDFncBD/IMG-4221.jpg" alt="photo 3"/></div>
+    <p class="photo-caption" id="pc3">Sokar</p>
+  </section>
+
+  <section class="section" id="heartSection">
+    <div class="heart-photos" id="heartPhotos">
+      <div class="h-photo" id="hp0"><img src="https://i.ibb.co/DPJ01xY1/aee82eb8-d48c-4b4b-9c7b-56e2bfa3797f.jpg" alt=""/></div>
+      <div class="h-photo" id="hp1"><img src="https://i.ibb.co/RGVyBNhQ/ecdb82ce-9152-453b-ada7-e5587b16cd97.jpg" alt=""/></div>
+      <div class="h-photo" id="hp2"><img src="https://i.ibb.co/fz9NSLsz/IMG-2314.avif" alt=""/></div>
+      <div class="h-photo" id="hp3"><img src="https://i.ibb.co/Tx10B58R/IMG-2898.jpg" alt=""/></div>
+      <div class="h-photo" id="hp4"><img src="https://i.ibb.co/fYVCNBQZ/IMG-3072.jpg" alt=""/></div>
+      <div class="h-photo" id="hp5"><img src="https://i.ibb.co/JFGBxkNg/IMG-3315.jpg" alt=""/></div>
+      <div class="h-photo" id="hp6"><img src="https://i.ibb.co/yBh2LVMP/IMG-3365.jpg" alt=""/></div>
+      <div class="h-photo" id="hp7"><img src="https://i.ibb.co/ymQSNxhX/IMG-3414.jpg" alt=""/></div>
+      <div class="h-photo" id="hp8"><img src="https://i.ibb.co/sdXkRxdL/IMG-3418.jpg" alt=""/></div>
+      <div class="h-photo" id="hp9"><img src="https://i.ibb.co/XkChDfQr/IMG-3535.jpg" alt=""/></div>
+      <div class="h-photo" id="hp10"><img src="https://i.ibb.co/N20KNRrS/IMG-4212.jpg" alt=""/></div>
+      <div class="h-photo" id="hp11"><img src="https://i.ibb.co/8DVzjyVK/IMG-4213.jpg" alt=""/></div>
+      <div class="h-photo" id="hp12"><img src="https://i.ibb.co/dXXgF08/IMG-4214.jpg" alt=""/></div>
+      <div class="h-photo" id="hp13"><img src="https://i.ibb.co/9HQQgzXy/IMG-4215.jpg" alt=""/></div>
+      <div class="h-photo" id="hp14"><img src="https://i.ibb.co/5XqCdkPD/IMG-4216.jpg" alt=""/></div>
+      <div class="h-photo" id="hp15"><img src="https://i.ibb.co/MyHQQqCn/IMG-4217.jpg" alt=""/></div>
+      <div class="h-photo" id="hp16"><img src="https://i.ibb.co/1fGbMjph/IMG-3530.jpg" alt=""/></div>
+      <div class="h-photo" id="hp17"><img src="https://i.ibb.co/bMkHchDC/IMG-4222.jpg" alt=""/></div>
+      <div class="h-photo" id="hp18"><img src="https://i.ibb.co/CKbrGZTy/IMG-4223.jpg" alt=""/></div>
+      <div class="h-photo" id="hp19"><img src="https://i.ibb.co/rKkNCZXD/IMG-4224.jpg" alt=""/></div>
+      <div class="h-photo" id="hp20"><img src="https://i.ibb.co/7tgqR5KP/IMG-4225.jpg" alt=""/></div>
+      <div class="h-photo" id="hp21"><img src="https://i.ibb.co/fVfvkjz4/IMG-4226.jpg" alt=""/></div>
+      <div class="h-photo" id="hp22"><img src="https://i.ibb.co/tTq4YMZ0/IMG-4227.jpg" alt=""/></div>
+      <div class="h-photo" id="hp23"><img src="https://i.ibb.co/n8B61ztd/IMG-4228.jpg" alt=""/></div>
+      <div class="h-photo" id="hp24"><img src="https://i.ibb.co/Rpxkcbxn/IMG-4229.jpg" alt=""/></div>
+      <div class="h-photo" id="hp25"><img src="https://i.ibb.co/Y7LzVfbF/IMG-4230.jpg" alt=""/></div>
+      <div class="h-photo" id="hp26"><img src="https://i.ibb.co/rRfPLJhP/IMG-4231.jpg" alt=""/></div>
+      <div class="h-photo" id="hp27"><img src="https://i.ibb.co/HLTCGk9H/IMG-4232.jpg" alt=""/></div>
+      <div class="h-photo" id="hp28"><img src="https://i.ibb.co/8gQvXQv0/IMG-4233.jpg" alt=""/></div>
+      <div class="h-photo" id="hp29"><img src="https://i.ibb.co/sdRKJ37p/a3ed1f8a-a0b1-4e75-abea-972d2a2aae5b.jpg" alt=""/></div>
+    </div>
+  </section>
+
+  <section class="section msg-section">
+    <p class="msg-text" id="msgText">
+      Roro's Birthday🥳,<br>
+      Today is all about you, the light you bring, the joy you spread, and the beautiful soul you are. I hope this new year of your life opens doors you've been dreaming of and brings you moments you'll never forget. You deserve nothing but happiness, peace, and everything beautiful in this world,<br>
+      iloveyou rowan, wishing you a day filled with joy, love, laughter, and best life ever<br><br>
+      Happy birthday darling🫂
+    </p>
+    <img class="cat-gif" id="catGif" src="https://media.tenor.com/bvXwJ4I19ZQAAAAi/cat-cat-meme.gif" alt="cat kiss"/>
+    <p class="msg-from" id="msgFrom">✦ always ✦</p>
+  </section>
+</div>
+
+<script>
+// Countdown to midnight (May 11)
+function updateCountdown() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0); // next midnight
+
+  const diff = midnight - now;
+
+  if (diff <= 0) {
+    // It's midnight! hide countdown and show password page
+    document.getElementById('countdownPage').style.opacity = '0';
+    document.getElementById('countdownPage').style.transform = 'translateY(-40px)';
+    setTimeout(() => document.getElementById('countdownPage').style.display = 'none', 800);
+    return;
+  }
+
+  const h = Math.floor(diff / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+
+  document.getElementById('cdDisplay').textContent =
+    String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+}
+
+updateCountdown();
+const cdInterval = setInterval(updateCountdown, 1000);
+
+// Check on load — if already past midnight, skip countdown
+window.addEventListener('DOMContentLoaded', () => {
+  const now = new Date();
+  const isBirthday = now.getMonth() === 4 && now.getDate() >= 11; // May 11+
+  if (isBirthday) {
+    document.getElementById('countdownPage').style.display = 'none';
+    clearInterval(cdInterval);
+  }
+});
+</script>
+
+<script>
+function checkPw() {
+  const val = document.getElementById('pwInput').value;
+  if (val === '7226') {
+    document.getElementById('passwordPage').classList.add('exit');
+    document.getElementById('bgMusic').play();
+    setTimeout(() => {
+      document.getElementById('passwordPage').style.display = 'none';
+      document.getElementById('mainContent').classList.add('visible');
+      launchParticles();
+    }, 800);
+  } else {
+    document.getElementById('popup').classList.add('show');
+    document.getElementById('pwInput').value = '';
+  }
+}
+
+document.getElementById('pwInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPw();
+});
+
+function closePopup() {
+  document.getElementById('popup').classList.remove('show');
+  document.getElementById('pwInput').focus();
+}
+
+function launchParticles() {
+  const emojis = ['🎂','🎀','🎂','🎀','🎂','🎀','🎂','🎀','🎂','🎀'];
+  for (let i = 0; i < 20; i++) {
+    setTimeout(() => {
+      const p = document.createElement('div');
+      p.classList.add('particle');
+      p.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+      p.style.left = Math.random() * 100 + 'vw';
+      p.style.fontSize = (Math.random() * 1.2 + 0.7) + 'rem';
+      p.style.animationDuration = (Math.random() * 6 + 5) + 's';
+      p.style.animationDelay = Math.random() * 3 + 's';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 12000);
+    }, i * 300);
+  }
+}
+
+function heartPoint(t) {
+  const x = 16 * Math.pow(Math.sin(t), 3);
+  const y = -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t));
+  return { x, y };
+}
+
+const tValues = Array.from({ length: 30 }, (_, i) => {
+  return (Math.PI * 2) * (i / 30);
+});
+
+// ✅ FIX: صغّرنا الـ scale من 0.042 إلى 0.028 عشان القلب يفضل جوا الشاشة
+const heartScale = Math.min(window.innerWidth, window.innerHeight) * 0.022;
+
+// ✅ FIX: عدّلنا الـ offset يتناسب مع الحجم الجديد (55/2=27, 70/2=35)
+function getHeartPositions() {
+  const section = document.getElementById('heartSection');
+  const rect = section.getBoundingClientRect();
+  const cx = rect.width / 2;
+  const cy = rect.height / 2;
+  return tValues.map(t => {
+    const p = heartPoint(t);
+    return { left: cx + p.x * heartScale - 21, top: cy + p.y * heartScale - 27 };
+  });
+}
+
+let heartSpread = false;
+
+function onScroll() {
+  const vh = window.innerHeight;
+  [['pf1','pc1'],['pf2','pc2'],['pf3','pc3']].forEach(([fid, cid]) => {
+    const frame = document.getElementById(fid);
+    const cap = document.getElementById(cid);
+    if (!frame) return;
+    if (frame.getBoundingClientRect().top < vh * 0.82) {
+      frame.classList.add('visible');
+      setTimeout(() => cap && cap.classList.add('visible'), 300);
+    }
+  });
+
+  const heartSec = document.getElementById('heartSection');
+  if (heartSec) {
+    const hRect = heartSec.getBoundingClientRect();
+    const inView = hRect.top < vh * 0.6 && hRect.bottom > vh * 0.4;
+    if (inView && !heartSpread) { heartSpread = true; spreadHeart(); }
+    else if (!inView && heartSpread) { heartSpread = false; collapseHeart(); }
+  }
+
+  const msg = document.getElementById('msgText');
+  if (msg && msg.getBoundingClientRect().top < vh * 0.85) {
+    msg.classList.add('visible');
+    setTimeout(() => document.getElementById('catGif').classList.add('visible'), 600);
+    setTimeout(() => document.getElementById('msgFrom').classList.add('visible'), 1200);
+  }
+}
+
+function spreadHeart() {
+  const positions = getHeartPositions();
+  positions.forEach((pos, i) => {
+    const el = document.getElementById('hp' + i);
+    if (!el) return;
+    setTimeout(() => {
+      el.classList.add('spread');
+      el.style.transform = 'translate(0,0) scale(1)';
+      el.style.opacity = '1';
+      el.style.transition = 'transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease';
+      el.style.left = pos.left + 'px';
+      el.style.top = pos.top + 'px';
+    }, i * 80);
+  });
+}
+
+function collapseHeart() {
+  for (let i = 0; i < 30; i++) {
+    const el = document.getElementById('hp' + i);
+    if (!el) return;
+    setTimeout(() => {
+      el.classList.remove('spread');
+      el.style.transform = 'translate(-50%, -50%) scale(0.3)';
+      el.style.left = '50%';
+      el.style.top = '50%';
+    }, i * 60);
+  }
+}
+
+document.querySelectorAll('.h-photo').forEach(el => {
+  el.addEventListener('touchstart', function() {
+    document.querySelectorAll('.h-photo').forEach(p => p.classList.remove('tapped'));
+    this.classList.add('tapped');
+  });
+});
+
+window.addEventListener('scroll', onScroll);
+window.addEventListener('resize', () => { if (heartSpread) spreadHeart(); });
+</script>
+
+<audio id="bgMusic" loop>
+  <source src="https://raw.githubusercontent.com/ahmeddshalabi1/music-site/main/MAFESHMENAK.mp3" type="audio/mpeg">
+</audio>
+
+</body>
+</html>
